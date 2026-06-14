@@ -1,0 +1,11 @@
+{
+  "domain": "external_temperature_climate",
+  "name": "External Temperature Climate",
+  "codeowners": [
+    "@Walvez"
+  ],
+  "documentation": "https://github.com/Walvez/home-assistant-external-temperature-climate",
+  "issue_tracker": "https://github.com/Walvez/home-assistant-external-temperature-climate/issues",
+  "iot_class": "local_push",
+  "version": "1.0.0"
+}

@@ -1,0 +1,1 @@
+"""External Temperature Climate integration."""
