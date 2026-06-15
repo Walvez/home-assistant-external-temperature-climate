@@ -7,6 +7,8 @@
 
 当前实现已在 Home Assistant 2026.6 上进行实际验证。
 
+`v1.1.0` 新增图形化配置、重新配置，以及 Siri 相对调温时保持当前制冷/制热模式的保护机制。
+
 典型用途：
 
 - 米家空调伴侣 2（例如 `lumi.acpartner.mcn02`）负责红外控制空调；
@@ -93,14 +95,38 @@ custom_components/external_temperature_climate
 /config/custom_components/external_temperature_climate/
 ├── __init__.py
 ├── climate.py
+├── config_flow.py
+├── const.py
+├── coordinator.py
 ├── forwarding.py
 ├── manifest.json
-└── model.py
+├── model.py
+├── strings.json
+└── translations/
 ```
 
 然后重启 Home Assistant。
 
 ## 配置
+
+### 推荐：图形化配置
+
+1. 打开 Home Assistant“设置” → “设备与服务”。
+2. 点击“添加集成”。
+3. 搜索并选择 **External Temperature Climate**。
+4. 填写组合空调名称。
+5. 选择实际控制空调的 `climate.*` 原始实体。
+6. 选择提供真实室温的 `sensor.*` 温度实体。
+7. 保持“调节温度时保留当前空调模式”开启，然后提交。
+
+以后需要更换空调实体、温度计或开关 Siri 模式保护时，在“设备与服务”中打开该集成并选择“重新配置”，不需要编辑文件或重启 Home Assistant。
+
+> 从旧版 YAML 配置迁移时，请先删除 YAML 中对应的
+> `external_temperature_climate` 配置并重启 Home Assistant，再通过
+> “添加集成”创建图形化配置。不要同时保留两种相同配置，否则会生成重复实体，
+> HomeKit 和 Siri 也可能控制到错误对象。
+
+### 兼容方式：YAML 配置
 
 在 `/config/configuration.yaml` 中添加：
 
@@ -110,6 +136,7 @@ climate:
     name: 卧室空调
     source_entity: climate.xiaomi_ac_companion
     temperature_sensor: sensor.bedroom_temperature
+    preserve_mode_on_temperature: true
 ```
 
 参数：
@@ -119,6 +146,7 @@ climate:
 | `name` | 是 | 新生成的组合空调名称 |
 | `source_entity` | 是 | 原始、能够实际控制空调的 climate 实体 |
 | `temperature_sensor` | 是 | 提供真实室温的 sensor 实体 |
+| `preserve_mode_on_temperature` | 否 | Siri 相对调温时保留当前模式，默认 `true` |
 
 配置后执行：
 
@@ -210,6 +238,16 @@ Apple 家庭的显示单位也可能受 iPhone 地区和温度单位设置影响
 - 检查 Apple 快捷指令和米家场景是否仍使用“空调”等同名短语；
 - 优先使用明确名称，例如“卧室空调”。
 
+### Siri 调高或调低温度时切换成自动模式
+
+HomeKit/Siri 的相对调温指令有时会先发送一个“自动模式”命令，紧接着再发送目标温度。若两个命令都直接转发，实体空调就会在调温时意外从制冷或制热切换到自动模式。
+
+`v1.1.0` 默认启用 `preserve_mode_on_temperature`：模式命令会等待 `0.5 秒`，如果紧接着收到温度命令，就取消这次附带的模式变化，只把目标温度发送给原空调实体。因此：
+
+- “调高一度”“调低一度”等相对调温会保留当前制冷、制热或自动模式；
+- “切换到制冷”“切换到制热”等明确模式命令仍会正常执行；
+- 如果特定设备确实需要同时发送模式和温度，可在图形化“重新配置”中关闭该保护，或在 YAML 中设置 `preserve_mode_on_temperature: false`。
+
 ### 外部温度计离线
 
 空调控制仍可继续使用，但当前室温会暂时为空。恢复温度传感器后，代理实体会自动刷新。
@@ -224,6 +262,8 @@ Apple 家庭的显示单位也可能受 iPhone 地区和温度单位设置影响
 
 - `model.py`：合并两个实体的状态并转换温度单位；
 - `forwarding.py`：安全地把控制命令发送给原始 climate 实体；
+- `coordinator.py`：协调 HomeKit/Siri 连续发送的模式与温度命令；
+- `config_flow.py`：图形化添加和重新配置流程；
 - `climate.py`：Home Assistant climate 平台、状态监听和 HomeKit 所需属性；
 - `tests/`：覆盖状态组合、单位转换和递归转发回归测试。
 
@@ -242,7 +282,7 @@ Apple 家庭的显示单位也可能受 iPhone 地区和温度单位设置影响
 - 仅支持已经表现为 Home Assistant `climate` 实体的空调控制器；
 - 外部传感器必须提供可解析的数字温度；
 - 空调伴侣使用红外控制时，Home Assistant 显示的状态可能无法确认实体空调是否被其他遥控器改变；
-- 第一版仅支持 YAML 配置，暂不提供图形化配置流程。
+- 图形化配置与 YAML 均受支持，但同一组实体只能选择一种配置方式。
 
 ## License
 

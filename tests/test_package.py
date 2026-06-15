@@ -106,6 +106,29 @@ class IntegrationPackageTests(unittest.TestCase):
         for topic in required_topics:
             self.assertIn(topic, readme)
 
+    def test_readme_documents_graphical_setup_and_siri_mode_protection(self):
+        readme = (ROOT / "README.md").read_text()
+
+        required_topics = (
+            "v1.1.0",
+            "添加集成",
+            "重新配置",
+            "图形化配置",
+            "preserve_mode_on_temperature",
+            "相对调温",
+            "自动模式",
+            "0.5 秒",
+            "删除 YAML",
+            "重复实体",
+        )
+        for topic in required_topics:
+            self.assertIn(topic, readme)
+
+        self.assertNotIn(
+            "第一版仅支持 YAML 配置，暂不提供图形化配置流程",
+            readme,
+        )
+
     def test_release_metadata_exists(self):
         hacs = json.loads((ROOT / "hacs.json").read_text())
 
