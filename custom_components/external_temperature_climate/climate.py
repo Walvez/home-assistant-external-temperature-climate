@@ -20,14 +20,16 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .forwarding import async_forward_entity_call, schedule_service_call
-from .model import build_proxy_snapshot
+from .coordinator import PendingModeChange, temperature_only_payload
 from .const import (
     CONF_PRESERVE_MODE,
     CONF_SOURCE_ENTITY,
     CONF_TEMPERATURE_SENSOR,
     DEFAULT_PRESERVE_MODE,
+    MODE_CHANGE_DELAY,
 )
+from .forwarding import async_forward_entity_call, schedule_service_call
+from .model import build_proxy_snapshot
 
 CLIMATE_DOMAIN = "climate"
 
@@ -116,6 +118,23 @@ class ExternalTemperatureClimate(ClimateEntity):
         self._source_entity = source_entity
         self._temperature_sensor = temperature_sensor
         self._preserve_mode_on_temperature = preserve_mode_on_temperature
+        self._mode_change = PendingModeChange(
+            forward=self._async_forward_hvac_mode,
+            delay=MODE_CHANGE_DELAY,
+            create_task=self._create_mode_task,
+        )
+
+    def _create_mode_task(self, coroutine):
+        """Create a Home Assistant-owned task for a pending mode command."""
+        return self.hass.async_create_task(
+            coroutine,
+            name=f"{self.entity_id or self._attr_unique_id} pending HVAC mode",
+            eager_start=False,
+        )
+
+    async def _async_forward_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        """Forward a mode after the HomeKit temperature-command window."""
+        self._forward("set_hvac_mode", {"hvac_mode": hvac_mode})
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to both source entities."""
@@ -130,6 +149,11 @@ class ExternalTemperatureClimate(ClimateEntity):
 
     async def _async_source_changed(self, event: Event) -> None:
         self.async_write_ha_state()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Cancel delayed work before the entity is unloaded."""
+        self._mode_change.cancel()
+        await super().async_will_remove_from_hass()
 
     @property
     def available(self) -> bool:
@@ -221,16 +245,20 @@ class ExternalTemperatureClimate(ClimateEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the physical AC target without recursively calling this proxy."""
+        self._mode_change.cancel()
         component = self.hass.data[DATA_INSTANCES][CLIMATE_DOMAIN]
         await async_forward_entity_call(
             get_entity=component.get_entity,
             source_entity_id=self._source_entity,
             method="async_set_temperature",
-            data=kwargs,
+            data=temperature_only_payload(kwargs),
             context=self._context,
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        if self._preserve_mode_on_temperature:
+            self._mode_change.schedule(hvac_mode)
+            return
         self._forward("set_hvac_mode", {"hvac_mode": hvac_mode})
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:

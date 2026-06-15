@@ -18,6 +18,18 @@ SPEC.loader.exec_module(forwarding)
 async_forward_entity_call = forwarding.async_forward_entity_call
 schedule_service_call = forwarding.schedule_service_call
 
+COORDINATOR_PATH = MODULE_PATH.with_name("coordinator.py")
+COORDINATOR_SPEC = importlib.util.spec_from_file_location(
+    "external_temperature_coordinator",
+    COORDINATOR_PATH,
+)
+coordinator = importlib.util.module_from_spec(COORDINATOR_SPEC)
+assert COORDINATOR_SPEC.loader is not None
+COORDINATOR_SPEC.loader.exec_module(coordinator)
+
+PendingModeChange = coordinator.PendingModeChange
+temperature_only_payload = coordinator.temperature_only_payload
+
 
 class DirectEntityForwardingTests(unittest.TestCase):
     def test_target_temperature_calls_source_entity_directly(self):
@@ -105,6 +117,68 @@ class DeferredServiceForwardingTests(unittest.TestCase):
             "external_temperature_climate climate.set_hvac_mode",
         )
         scheduled["coroutine"].close()
+
+
+class PendingModeChangeTests(unittest.TestCase):
+    def test_standalone_mode_is_forwarded_after_delay(self):
+        forwarded = []
+
+        async def run_test():
+            async def forward(mode):
+                forwarded.append(mode)
+
+            pending = PendingModeChange(
+                forward=forward,
+                delay=0.01,
+            )
+            pending.schedule("cool")
+            await asyncio.sleep(0.03)
+
+        asyncio.run(run_test())
+
+        self.assertEqual(forwarded, ["cool"])
+
+    def test_temperature_command_cancels_pending_mode(self):
+        forwarded = []
+
+        async def run_test():
+            async def forward(mode):
+                forwarded.append(mode)
+
+            pending = PendingModeChange(
+                forward=forward,
+                delay=0.02,
+            )
+            pending.schedule("auto")
+            pending.cancel()
+            await asyncio.sleep(0.04)
+
+        asyncio.run(run_test())
+
+        self.assertEqual(forwarded, [])
+
+    def test_temperature_payload_drops_hvac_mode(self):
+        self.assertEqual(
+            temperature_only_payload(
+                {
+                    "temperature": 25,
+                    "hvac_mode": "auto",
+                }
+            ),
+            {"temperature": 25},
+        )
+
+
+class ClimateModeIntegrationTests(unittest.TestCase):
+    def test_disabling_preservation_keeps_immediate_mode_forwarding(self):
+        climate_source = MODULE_PATH.with_name("climate.py").read_text()
+
+        self.assertIn("if self._preserve_mode_on_temperature:", climate_source)
+        self.assertIn("self._mode_change.schedule(hvac_mode)", climate_source)
+        self.assertIn(
+            'self._forward("set_hvac_mode", {"hvac_mode": hvac_mode})',
+            climate_source,
+        )
 
 
 if __name__ == "__main__":
