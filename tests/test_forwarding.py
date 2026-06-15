@@ -150,7 +150,26 @@ class PendingModeChangeTests(unittest.TestCase):
                 delay=0.02,
             )
             pending.schedule("auto")
-            pending.cancel()
+            pending.note_temperature_change()
+            await asyncio.sleep(0.04)
+
+        asyncio.run(run_test())
+
+        self.assertEqual(forwarded, [])
+
+    def test_mode_after_temperature_is_suppressed(self):
+        forwarded = []
+
+        async def run_test():
+            async def forward(mode):
+                forwarded.append(mode)
+
+            pending = PendingModeChange(
+                forward=forward,
+                delay=0.02,
+            )
+            pending.note_temperature_change()
+            pending.schedule("auto")
             await asyncio.sleep(0.04)
 
         asyncio.run(run_test())
@@ -170,11 +189,21 @@ class PendingModeChangeTests(unittest.TestCase):
 
 
 class ClimateModeIntegrationTests(unittest.TestCase):
-    def test_disabling_preservation_keeps_immediate_mode_forwarding(self):
+    def test_only_auto_mode_uses_the_temperature_guard(self):
         climate_source = MODULE_PATH.with_name("climate.py").read_text()
 
-        self.assertIn("if self._preserve_mode_on_temperature:", climate_source)
+        self.assertIn(
+            "if (\n"
+            "            self._preserve_mode_on_temperature\n"
+            "            and hvac_mode == HVACMode.AUTO\n"
+            "        ):",
+            climate_source,
+        )
         self.assertIn("self._mode_change.schedule(hvac_mode)", climate_source)
+        self.assertIn(
+            "self._mode_change.note_temperature_change()",
+            climate_source,
+        )
         self.assertIn(
             'self._forward("set_hvac_mode", {"hvac_mode": hvac_mode})',
             climate_source,

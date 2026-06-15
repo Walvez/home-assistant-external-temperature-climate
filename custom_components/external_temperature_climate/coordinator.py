@@ -29,11 +29,23 @@ class PendingModeChange:
         self._delay = delay
         self._create_task = create_task
         self._task: asyncio.Task[None] | None = None
+        self._last_temperature_change: float | None = None
 
     def schedule(self, mode: Any) -> None:
         """Replace any pending mode command with a new one."""
         self.cancel()
+        loop = asyncio.get_running_loop()
+        if (
+            self._last_temperature_change is not None
+            and loop.time() - self._last_temperature_change <= self._delay
+        ):
+            return
         self._task = self._create_task(self._async_forward_after_delay(mode))
+
+    def note_temperature_change(self) -> None:
+        """Cancel a pending mode and suppress one that follows immediately."""
+        self.cancel()
+        self._last_temperature_change = asyncio.get_running_loop().time()
 
     def cancel(self) -> None:
         """Cancel the pending mode command, if any."""

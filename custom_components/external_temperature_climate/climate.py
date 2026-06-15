@@ -245,7 +245,7 @@ class ExternalTemperatureClimate(ClimateEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the physical AC target without recursively calling this proxy."""
-        self._mode_change.cancel()
+        self._mode_change.note_temperature_change()
         component = self.hass.data[DATA_INSTANCES][CLIMATE_DOMAIN]
         await async_forward_entity_call(
             get_entity=component.get_entity,
@@ -256,7 +256,10 @@ class ExternalTemperatureClimate(ClimateEntity):
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        if self._preserve_mode_on_temperature:
+        if (
+            self._preserve_mode_on_temperature
+            and hvac_mode == HVACMode.AUTO
+        ):
             self._mode_change.schedule(hvac_mode)
             return
         self._forward("set_hvac_mode", {"hvac_mode": hvac_mode})

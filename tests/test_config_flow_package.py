@@ -12,7 +12,7 @@ class ConfigFlowPackageTests(unittest.TestCase):
         manifest = json.loads((COMPONENT / "manifest.json").read_text())
 
         self.assertTrue(manifest["config_flow"])
-        self.assertEqual(manifest["version"], "1.1.0")
+        self.assertEqual(manifest["version"], "1.1.1")
 
     def test_config_flow_defines_add_and_reconfigure_steps(self):
         source = (COMPONENT / "config_flow.py").read_text()

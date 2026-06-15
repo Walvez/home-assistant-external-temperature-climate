@@ -48,7 +48,7 @@ class IntegrationPackageTests(unittest.TestCase):
 
         self.assertEqual(manifest["domain"], "external_temperature_climate")
         self.assertEqual(manifest["name"], "External Temperature Climate")
-        self.assertEqual(manifest["version"], "1.1.0")
+        self.assertEqual(manifest["version"], "1.1.1")
         self.assertEqual(manifest["iot_class"], "local_push")
 
     def test_platform_declares_required_entity_options(self):
@@ -110,7 +110,7 @@ class IntegrationPackageTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text()
 
         required_topics = (
-            "v1.1.0",
+            "v1.1.1",
             "添加集成",
             "重新配置",
             "图形化配置",
@@ -118,6 +118,8 @@ class IntegrationPackageTests(unittest.TestCase):
             "相对调温",
             "自动模式",
             "0.5 秒",
+            "除湿和送风",
+            "HomeKit 恒温器",
             "删除 YAML",
             "重复实体",
         )

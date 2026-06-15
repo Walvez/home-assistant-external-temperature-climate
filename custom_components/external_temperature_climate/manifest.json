@@ -8,5 +8,5 @@
   "issue_tracker": "https://github.com/Walvez/home-assistant-external-temperature-climate/issues",
   "iot_class": "local_push",
   "config_flow": true,
-  "version": "1.1.0"
+  "version": "1.1.1"
 }
