@@ -8,6 +8,7 @@ import voluptuous as vol
 
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature
 from homeassistant.components.climate.const import HVACMode
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     CONF_NAME,
@@ -50,15 +51,40 @@ async def async_setup_platform(
     discovery_info=None,
 ) -> None:
     """Set up External Temperature Climate from YAML."""
+    async_add_entities([_entity_from_config(config)])
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities,
+) -> None:
+    """Set up External Temperature Climate from a config entry."""
     async_add_entities(
         [
-            ExternalTemperatureClimate(
-                name=config[CONF_NAME],
-                source_entity=config[CONF_SOURCE_ENTITY],
-                temperature_sensor=config[CONF_TEMPERATURE_SENSOR],
-                preserve_mode_on_temperature=config[CONF_PRESERVE_MODE],
+            _entity_from_config(
+                entry.data,
+                unique_id=entry.entry_id,
             )
         ]
+    )
+
+
+def _entity_from_config(
+    config: dict[str, Any],
+    *,
+    unique_id: str | None = None,
+) -> ExternalTemperatureClimate:
+    """Create a proxy climate entity from either setup path."""
+    return ExternalTemperatureClimate(
+        name=config[CONF_NAME],
+        source_entity=config[CONF_SOURCE_ENTITY],
+        temperature_sensor=config[CONF_TEMPERATURE_SENSOR],
+        preserve_mode_on_temperature=config.get(
+            CONF_PRESERVE_MODE,
+            DEFAULT_PRESERVE_MODE,
+        ),
+        unique_id=unique_id,
     )
 
 
@@ -81,9 +107,10 @@ class ExternalTemperatureClimate(ClimateEntity):
         source_entity: str,
         temperature_sensor: str,
         preserve_mode_on_temperature: bool = DEFAULT_PRESERVE_MODE,
+        unique_id: str | None = None,
     ) -> None:
         self._attr_name = name
-        self._attr_unique_id = (
+        self._attr_unique_id = unique_id or (
             f"external_temperature_climate_{source_entity}_{temperature_sensor}"
         )
         self._source_entity = source_entity

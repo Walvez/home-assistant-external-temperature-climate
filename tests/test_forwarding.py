@@ -1,10 +1,22 @@
 import asyncio
+import importlib.util
+from pathlib import Path
 import unittest
 
-from custom_components.external_temperature_climate.forwarding import (
-    async_forward_entity_call,
-    schedule_service_call,
+
+MODULE_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "custom_components"
+    / "external_temperature_climate"
+    / "forwarding.py"
 )
+SPEC = importlib.util.spec_from_file_location("external_temperature_forwarding", MODULE_PATH)
+forwarding = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(forwarding)
+
+async_forward_entity_call = forwarding.async_forward_entity_call
+schedule_service_call = forwarding.schedule_service_call
 
 
 class DirectEntityForwardingTests(unittest.TestCase):

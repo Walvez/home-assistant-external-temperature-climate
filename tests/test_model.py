@@ -1,6 +1,20 @@
+import importlib.util
+from pathlib import Path
 import unittest
 
-from custom_components.external_temperature_climate.model import build_proxy_snapshot
+
+MODULE_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "custom_components"
+    / "external_temperature_climate"
+    / "model.py"
+)
+SPEC = importlib.util.spec_from_file_location("external_temperature_model", MODULE_PATH)
+model = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(model)
+
+build_proxy_snapshot = model.build_proxy_snapshot
 
 
 class ProxySnapshotTests(unittest.TestCase):

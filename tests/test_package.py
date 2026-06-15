@@ -29,6 +29,20 @@ class IntegrationPackageTests(unittest.TestCase):
         self.assertIn("default=DEFAULT_PRESERVE_MODE", platform)
         self.assertIn("cv.boolean", platform)
 
+    def test_config_entry_setup_forwards_climate_platform(self):
+        integration = (COMPONENT / "__init__.py").read_text()
+        platform = (COMPONENT / "climate.py").read_text()
+
+        self.assertIn("PLATFORMS = [Platform.CLIMATE]", integration)
+        self.assertIn("async def async_setup_entry(", integration)
+        self.assertIn("async_forward_entry_setups(", integration)
+        self.assertIn("async def async_unload_entry(", integration)
+        self.assertIn("async_unload_platforms(", integration)
+
+        self.assertIn("async def async_setup_entry(", platform)
+        self.assertIn("entry.entry_id", platform)
+        self.assertIn("unique_id=entry.entry_id", platform)
+
     def test_manifest_identifies_public_integration(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text())
 
