@@ -21,9 +21,13 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .forwarding import async_forward_entity_call, schedule_service_call
 from .model import build_proxy_snapshot
+from .const import (
+    CONF_PRESERVE_MODE,
+    CONF_SOURCE_ENTITY,
+    CONF_TEMPERATURE_SENSOR,
+    DEFAULT_PRESERVE_MODE,
+)
 
-CONF_SOURCE_ENTITY = "source_entity"
-CONF_TEMPERATURE_SENSOR = "temperature_sensor"
 CLIMATE_DOMAIN = "climate"
 
 PLATFORM_SCHEMA = cv.PLATFORM_SCHEMA.extend(
@@ -31,6 +35,10 @@ PLATFORM_SCHEMA = cv.PLATFORM_SCHEMA.extend(
         vol.Required(CONF_NAME): cv.string,
         vol.Required(CONF_SOURCE_ENTITY): cv.entity_id,
         vol.Required(CONF_TEMPERATURE_SENSOR): cv.entity_id,
+        vol.Optional(
+            CONF_PRESERVE_MODE,
+            default=DEFAULT_PRESERVE_MODE,
+        ): cv.boolean,
     }
 )
 
@@ -48,6 +56,7 @@ async def async_setup_platform(
                 name=config[CONF_NAME],
                 source_entity=config[CONF_SOURCE_ENTITY],
                 temperature_sensor=config[CONF_TEMPERATURE_SENSOR],
+                preserve_mode_on_temperature=config[CONF_PRESERVE_MODE],
             )
         ]
     )
@@ -71,6 +80,7 @@ class ExternalTemperatureClimate(ClimateEntity):
         name: str,
         source_entity: str,
         temperature_sensor: str,
+        preserve_mode_on_temperature: bool = DEFAULT_PRESERVE_MODE,
     ) -> None:
         self._attr_name = name
         self._attr_unique_id = (
@@ -78,6 +88,7 @@ class ExternalTemperatureClimate(ClimateEntity):
         )
         self._source_entity = source_entity
         self._temperature_sensor = temperature_sensor
+        self._preserve_mode_on_temperature = preserve_mode_on_temperature
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to both source entities."""

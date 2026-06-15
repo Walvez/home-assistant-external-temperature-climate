@@ -9,6 +9,26 @@ COMPONENT = ROOT / "custom_components" / "external_temperature_climate"
 
 
 class IntegrationPackageTests(unittest.TestCase):
+    def test_shared_configuration_contract(self):
+        constants = (COMPONENT / "const.py").read_text()
+        platform = (COMPONENT / "climate.py").read_text()
+
+        required_constants = (
+            'DOMAIN = "external_temperature_climate"',
+            'CONF_SOURCE_ENTITY = "source_entity"',
+            'CONF_TEMPERATURE_SENSOR = "temperature_sensor"',
+            'CONF_PRESERVE_MODE = "preserve_mode_on_temperature"',
+            "DEFAULT_PRESERVE_MODE = True",
+            "MODE_CHANGE_DELAY = 0.5",
+        )
+        for constant in required_constants:
+            self.assertIn(constant, constants)
+
+        self.assertIn("vol.Optional(", platform)
+        self.assertIn("CONF_PRESERVE_MODE", platform)
+        self.assertIn("default=DEFAULT_PRESERVE_MODE", platform)
+        self.assertIn("cv.boolean", platform)
+
     def test_manifest_identifies_public_integration(self):
         manifest = json.loads((COMPONENT / "manifest.json").read_text())
 
@@ -19,9 +39,12 @@ class IntegrationPackageTests(unittest.TestCase):
 
     def test_platform_declares_required_entity_options(self):
         source = (COMPONENT / "climate.py").read_text()
+        constants = (COMPONENT / "const.py").read_text()
 
-        self.assertIn('CONF_SOURCE_ENTITY = "source_entity"', source)
-        self.assertIn('CONF_TEMPERATURE_SENSOR = "temperature_sensor"', source)
+        self.assertIn('CONF_SOURCE_ENTITY = "source_entity"', constants)
+        self.assertIn('CONF_TEMPERATURE_SENSOR = "temperature_sensor"', constants)
+        self.assertIn("CONF_SOURCE_ENTITY,", source)
+        self.assertIn("CONF_TEMPERATURE_SENSOR,", source)
         self.assertIn("async_forward_entity_call(", source)
         self.assertNotIn("bedroom_ac_proxy", source)
 
