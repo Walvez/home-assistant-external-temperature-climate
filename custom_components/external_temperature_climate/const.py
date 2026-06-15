@@ -8,4 +8,3 @@ CONF_PRESERVE_MODE = "preserve_mode_on_temperature"
 
 DEFAULT_PRESERVE_MODE = True
 MODE_CHANGE_DELAY = 0.5
-
