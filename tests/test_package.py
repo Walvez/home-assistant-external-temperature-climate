@@ -34,7 +34,7 @@ class IntegrationPackageTests(unittest.TestCase):
 
         self.assertEqual(manifest["domain"], "external_temperature_climate")
         self.assertEqual(manifest["name"], "External Temperature Climate")
-        self.assertEqual(manifest["version"], "1.0.0")
+        self.assertEqual(manifest["version"], "1.1.0")
         self.assertEqual(manifest["iot_class"], "local_push")
 
     def test_platform_declares_required_entity_options(self):

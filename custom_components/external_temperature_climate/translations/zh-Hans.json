@@ -1,0 +1,45 @@
+{
+  "title": "外部温度空调",
+  "config": {
+    "step": {
+      "user": {
+        "title": "添加外部温度空调",
+        "description": "将现有空调实体与独立室温传感器组合。",
+        "data": {
+          "name": "名称",
+          "source_entity": "原空调实体",
+          "temperature_sensor": "外部温度传感器",
+          "preserve_mode_on_temperature": "调节温度时保持当前空调模式"
+        },
+        "data_description": {
+          "name": "新代理空调实体显示的名称。",
+          "source_entity": "实际控制实体空调的现有 climate 实体。",
+          "temperature_sensor": "提供真实室温的温度传感器。",
+          "preserve_mode_on_temperature": "防止 Siri 调节温度时意外把制冷或制热切换成自动模式。"
+        }
+      },
+      "reconfigure": {
+        "title": "重新配置外部温度空调",
+        "description": "更换实体或修改 Siri 模式保护设置。",
+        "data": {
+          "name": "名称",
+          "source_entity": "原空调实体",
+          "temperature_sensor": "外部温度传感器",
+          "preserve_mode_on_temperature": "调节温度时保持当前空调模式"
+        },
+        "data_description": {
+          "name": "代理空调实体显示的名称。",
+          "source_entity": "实际控制实体空调的现有 climate 实体。",
+          "temperature_sensor": "提供真实室温的温度传感器。",
+          "preserve_mode_on_temperature": "防止 Siri 调节温度时意外把制冷或制热切换成自动模式。"
+        }
+      }
+    },
+    "error": {
+      "already_configured": "这组原空调实体和温度传感器已经配置。",
+      "invalid_source": "请选择当前可用的 climate 空调实体。",
+      "invalid_sensor": "请选择当前可用的温度传感器。"
+    }
+  }
+}
+

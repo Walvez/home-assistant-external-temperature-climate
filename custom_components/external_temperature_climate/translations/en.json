@@ -1,0 +1,45 @@
+{
+  "title": "External Temperature Climate",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add external temperature climate",
+        "description": "Combine an existing climate entity with a separate room temperature sensor.",
+        "data": {
+          "name": "Name",
+          "source_entity": "Source climate entity",
+          "temperature_sensor": "External temperature sensor",
+          "preserve_mode_on_temperature": "Preserve HVAC mode when adjusting temperature"
+        },
+        "data_description": {
+          "name": "Name shown for the new proxy climate entity.",
+          "source_entity": "The existing climate entity that controls the physical air conditioner.",
+          "temperature_sensor": "A temperature sensor that provides the actual room temperature.",
+          "preserve_mode_on_temperature": "Prevents Siri temperature adjustments from unexpectedly switching cooling or heating to automatic mode."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure external temperature climate",
+        "description": "Change the entities or Siri mode-preservation behavior.",
+        "data": {
+          "name": "Name",
+          "source_entity": "Source climate entity",
+          "temperature_sensor": "External temperature sensor",
+          "preserve_mode_on_temperature": "Preserve HVAC mode when adjusting temperature"
+        },
+        "data_description": {
+          "name": "Name shown for the proxy climate entity.",
+          "source_entity": "The existing climate entity that controls the physical air conditioner.",
+          "temperature_sensor": "A temperature sensor that provides the actual room temperature.",
+          "preserve_mode_on_temperature": "Prevents Siri temperature adjustments from unexpectedly switching cooling or heating to automatic mode."
+        }
+      }
+    },
+    "error": {
+      "already_configured": "This source climate and temperature sensor are already configured.",
+      "invalid_source": "Select an available climate entity.",
+      "invalid_sensor": "Select an available temperature sensor."
+    }
+  }
+}
+
