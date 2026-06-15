@@ -33,6 +33,19 @@ class ConfigFlowPackageTests(unittest.TestCase):
         for fragment in required_fragments:
             self.assertIn(fragment, source)
 
+    def test_fresh_entity_selectors_do_not_receive_null_defaults(self):
+        source = (COMPONENT / "config_flow.py").read_text()
+
+        self.assertIn("def _required_entity_field(", source)
+        self.assertNotIn(
+            "default=defaults.get(CONF_SOURCE_ENTITY)",
+            source,
+        )
+        self.assertNotIn(
+            "default=defaults.get(CONF_TEMPERATURE_SENSOR)",
+            source,
+        )
+
     def test_ui_resources_cover_all_fields_and_errors(self):
         resources = (
             COMPONENT / "strings.json",

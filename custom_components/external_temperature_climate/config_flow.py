@@ -29,6 +29,16 @@ def _configuration_unique_id(data: dict[str, Any]) -> str:
     return f"{data[CONF_SOURCE_ENTITY]}|{data[CONF_TEMPERATURE_SENSOR]}"
 
 
+def _required_entity_field(
+    key: str,
+    defaults: dict[str, Any],
+) -> vol.Required:
+    """Create an entity field without an invalid null default on first setup."""
+    if key in defaults:
+        return vol.Required(key, default=defaults[key])
+    return vol.Required(key)
+
+
 def _schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     """Build the add and reconfigure form schema."""
     defaults = defaults or {}
@@ -38,15 +48,15 @@ def _schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 CONF_NAME,
                 default=defaults.get(CONF_NAME, "External Temperature Climate"),
             ): selector.TextSelector(),
-            vol.Required(
+            _required_entity_field(
                 CONF_SOURCE_ENTITY,
-                default=defaults.get(CONF_SOURCE_ENTITY),
+                defaults,
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=CLIMATE_DOMAIN)
             ),
-            vol.Required(
+            _required_entity_field(
                 CONF_TEMPERATURE_SENSOR,
-                default=defaults.get(CONF_TEMPERATURE_SENSOR),
+                defaults,
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain=SENSOR_DOMAIN,
@@ -154,4 +164,3 @@ class ExternalTemperatureClimateConfigFlow(
             data_schema=_schema(user_input or dict(entry.data)),
             errors=errors,
         )
-
